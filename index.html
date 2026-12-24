@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DevTrack</title>
+<meta name="claude:search" content="DevTrack is a Russian-language study planner and daily journal for a 45-day C# and Unity learning program. Tasks can be added, edited and ticked off, with a week calendar and progress chart. Also has English practice, portfolio and career tasks. Dark navy layout with a sidebar and violet accent. An AI page suggests how to start each task.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#0d1020;--card:#151a2e;--line:#262d49;--ink:#e9ebf5;--mute:#8d93b0;--acc:#8b7cf6;color-scheme:dark}
+:root[data-mode=light]{--bg:#f5f6fb;--card:#fff;--line:#e0e3ef;--ink:#181b2b;--mute:#666c86;--acc:#5b48d6;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;display:flex}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;text-align:left}
+input,textarea,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--acc)}
+nav{width:210px;flex:none;border-right:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;gap:4px;min-height:100vh}
+nav b{font-size:20px;padding:0 10px 14px}
+nav button{padding:8px 10px;border-radius:8px;color:var(--mute);white-space:nowrap}
+body[data-v=day] nav [data-view=day],body[data-v=plan] nav [data-view=plan],body[data-v=progress] nav [data-view=progress],body[data-v=journal] nav [data-view=journal],body[data-v=goals] nav [data-view=goals]{background:var(--card);color:var(--ink);box-shadow:inset 3px 0 var(--acc)}
+main{flex:1;min-width:0;max-width:820px;margin:0 auto;padding:24px 18px}
+[data-page]{display:none}
+body[data-v=day] [data-page=day],body[data-v=plan] [data-page=plan],body[data-v=progress] [data-page=progress],body[data-v=journal] [data-page=journal],body[data-v=goals] [data-page=goals]{display:grid;gap:14px}
+h1,h2{margin:0;line-height:1.25}h2{font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.row{display:flex;gap:10px;align-items:center}
+.name{flex:1;min-width:0;overflow-wrap:anywhere}
+small,summary{color:var(--mute)}
+.task,#goals label{padding:10px 0;border-top:1px solid var(--line)}
+#day h2+span,#next h2+span{color:var(--mute)}
+.done .name{text-decoration:line-through;color:var(--mute)}
+.edit{display:grid;gap:8px;margin-top:8px}
+.week,#all{display:grid;gap:6px;grid-template-columns:repeat(7,minmax(0,1fr))}
+#all{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
+.week button,#all button{text-align:center;border:1px solid var(--line);border-radius:8px;padding:6px 0}
+#all small{display:block}
+#all .full{border-color:#3fb98a}
+.week .on,.chips .on,.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.go{border-radius:8px;padding:8px 14px;text-align:center}
+form{display:flex;gap:8px}
+.big{font-size:44px;font-weight:700}
+.bars{display:flex;gap:8px;height:130px;margin:14px 0 6px}
+.bars div{flex:1;background:var(--bg);border-radius:6px;display:flex;align-items:end}
+.bars i{width:100%;background:var(--acc);border-radius:6px}
+#hist button{display:block;padding:8px 0;border-top:1px solid var(--line);width:100%}
+@media(max-width:720px){body{display:block}nav{width:auto;min-height:0;flex-direction:row;overflow-x:auto;border:0;padding:8px}nav b{display:none}}
+body[data-v=ai] nav [data-view=ai]{background:var(--card);color:var(--ink)}
+body[data-v=ai] [data-page=ai]{display:grid;gap:14px}
+#hint{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<nav><b>DevTrack</b><button data-view="day">Задачи дня</button><button data-view="plan">Весь план</button><button data-view="progress">Прогресс</button><button data-view="journal">Дневник</button><button data-view="goals">Цели</button><button data-view="ai">ИИ-помощник</button><button id="mode">Сменить тему</button></nav>
+<main>
+<p id="err" style="color:#f28b82"></p>
+<div data-page="day">
+ <div class="row"><h1 class="name">Задачи дня</h1><button id="prev" aria-label="Прошлая неделя">‹ неделя</button><button id="nxt" aria-label="Следующая неделя">неделя ›</button></div>
+ <div class="week" id="week"></div><input type="date" id="pick" aria-label="Выбрать дату">
+ <div class="chips" id="chips"></div>
+ <section class="card" id="day"></section>
+ <form id="add"><input id="new" placeholder="Новая задача" aria-label="Новая задача"><button class="go">Добавить</button></form>
+ <details class="card"><summary>Как проходит занятие</summary><p>Цель, теория, примеры кода, упражнения, самостоятельная задача, разбор кода, проверка знаний, английский (15 мин), итог дня.</p></details>
+ <section class="card" id="next"></section>
+</div>
+<div data-page="plan"><h1>Весь план</h1><div id="all"></div></div>
+<div data-page="progress"><h1>Прогресс</h1><section class="card" id="stats"></section></div>
+<div data-page="journal"><h1 id="jt"></h1><textarea id="journal" rows="10" placeholder="Что изучил, проблемы, новые английские слова, что дальше"></textarea><small id="notes"></small><div id="hist"></div></div>
+<div data-page="goals"><h1>Цели</h1><section class="card" id="goals"></section></div>
+<div data-page="ai"><h1>ИИ-помощник</h1><p id="aiinfo"></p>
+<div id="keybox" class="card"><form id="keyform"><input id="key" type="password" placeholder="Ключ Gemini, Groq или OpenRouter" aria-label="API-ключ" autocomplete="off"><button class="go">Сохранить</button></form><button id="keydel">Удалить ключ</button></div>
+<select id="aitask" aria-label="Задача"></select><button class="go" id="gen">С чего начать?</button><section class="card" id="hint" aria-live="polite"></section></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const date=s=>new Date(s+'T00:00');
+const shift=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return iso(d)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=(s,o={day:'numeric',month:'long'})=>date(s).toLocaleDateString('ru-RU',o);
+const START='2027-01-01';
+const PLAN='Диагностика C#, среда разработки, GitHub|Переменные, типы, операторы, условия|Циклы for, while, foreach|Методы, параметры, возвращаемые значения|Array, List, Dictionary|Классы, объекты, поля, свойства, конструкторы|Практика: консольная RPG|Инкапсуляция и модификаторы доступа|Наследование|Полиморфизм и виртуальные методы|Абстрактные классы и интерфейсы|Делегаты и события|Исключения, enum, struct, static|Проект: консольная RPG|Редактор Unity, GameObject, компоненты, префабы, сцены|MonoBehaviour и жизненный цикл|Transform, Rigidbody, физика|Коллайдеры, триггеры, Raycast|Input System|ScriptableObject|Учебная сцена в Unity|UI, Canvas, кнопки, слайдеры, TextMeshPro|Здоровье, урон и смерть|События и UnityEvent|Animator и Animation Controller|Корутины и управление временем|Сцены и система сохранений|Git и GitHub|SOLID|Архитектура и разделение ответственности|Dependency Injection|State Machine|Object Pooling|Profiler и оптимизация|Рефакторинг и качество кода|Survival Arena: настройка и GDD|Движение игрока|ИИ врагов и спавн|Бой, урон и здоровье|Опыт, уровни, улучшения|UI, меню, Game Over|Звук, эффекты, баланс, баги|Рефакторинг и тестирование|Сборка, видео, скриншоты, README|Резюме, портфолио, пробное собеседование'.split('|');
+const GOALS=['Восстановить C#','Прокачать Unity','Архитектура и SOLID','Игра для портфолио','Второй проект','Резюме','Подготовка к собеседованиям','Отклики на Junior Unity Developer'];
+const KEY='devtrack-v1';
+let S={tasks:PLAN.map((t,i)=>({id:'p'+i,t,d:shift(START,i),c:i<14?'C#':i<28?'Unity':i<35?'Архитектура':'Портфолио',done:false,n:''})),journal:{},goals:GOALS.map(t=>({t,done:false}))};
+let canSave=true;
+try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);if(!Array.isArray(v.tasks)||!Array.isArray(v.goals)||!v.journal)throw 0;S=v}}catch(e){canSave=false;$('err').textContent='Не удалось прочитать сохранённые данные. Изменения сейчас не сохраняются.'}
+function save(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('err').textContent='Браузер не дал сохранить изменения.'}}
+if((S.v||1)<2){
+ let k=0;
+ const add=(day,c,list)=>list.split('|').forEach(t=>S.tasks.push({id:'m'+k++,t,d:shift(START,day-1),c,done:false,n:''}));
+ add(1,'Диагностика','Тест по C#|Проверка знаний ООП|Проверка Unity 2D|Проверка Unity 3D|Проверка Git|Проверка технического английского');
+ [[12,'C#','Generics (обобщения)'],[13,'C#','Основы управления памятью'],[15,'Unity','Различия Unity 2D и 3D'],[17,'Unity','Rigidbody2D и Physics2D в сравнении с 3D'],[18,'Unity','Collider2D и Raycast: 2D и 3D'],[29,'Архитектура','Чистый код'],[31,'Архитектура','Паттерны проектирования'],[34,'Архитектура','Отладка (debugging)|Unit-тесты'],[36,'Портфолио','Создать репозиторий на GitHub'],[41,'Портфолио','Арена: главное меню|Арена: перезапуск игры']].forEach(x=>add(...x));
+ 'Контроллер от третьего лица|Управление камерой|Движение: Rigidbody или CharacterController|Система взаимодействия|Физика|Простое поведение врага|Базовый UI|Анимации'.split('|').forEach((t,i)=>add(46+i,'3D',t));
+ 'CV на английском|CV на польском (если нужно)|Оформить профиль GitHub|Описания проектов для портфолио|Техническая документация проектов|Вопросы собеседования Junior Unity|Объяснить свои технические решения|Технические ответы на простом английском'.split('|').forEach((t,i)=>add(46+i,'Карьера',t));
+ for(let d=1;d<=53;d++)add(d,'Английский','Английский 15 мин: 5 слов, чтение, объяснение концепции');
+ ['Небольшой 3D-прототип','Технический английский'].forEach(t=>S.goals.push({t,done:false}));
+ S.v=2;save();
+}
+const KK='devtrack-apikey',hosted=!!window.claude;
+let AI=null,pick='',busy=false;
+const getKey=()=>{try{return localStorage.getItem(KK)||''}catch(e){return''}};
+function renderAI(){
+ if(!S.tasks.some(t=>t.id===pick))pick=(S.tasks.find(t=>t.d===sel&&!t.done)||S.tasks[0])?.id||'';
+ $('aitask').innerHTML=[...S.tasks].sort((a,b)=>a.d.localeCompare(b.d)).map(t=>`<option value="${esc(t.id)}">${fmt(t.d)}: ${esc(t.t)}</option>`).join('');
+ $('aitask').value=pick;$('keybox').hidden=hosted;
+ $('aiinfo').textContent=hosted?'Подсказки даёт Claude из вашего аккаунта, API-ключ здесь не нужен.':getKey()?'Ключ сохранён в этом браузере.':'Вставьте бесплатный ключ Gemini, Groq или OpenRouter. Сервис определится сам.';
+ if(!busy)$('hint').textContent=S.tasks.find(t=>t.id===pick)?.h||'Выберите задачу и нажмите «С чего начать?».';
+}
+async function post(url,headers,body){
+ const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
+ if(r.ok)return r.json();
+ const err=new Error(r.status===429?'Бесплатный лимит исчерпан. Подождите и попробуйте снова.':[400,401,403].includes(r.status)?`Сервис отклонил запрос (${r.status}). Проверьте ключ.`:`Ошибка сервиса ${r.status}. Попробуйте позже.`);
+ err.status=r.status;throw err;
+}
+async function ask(prompt){
+ if(hosted){if(!AI)throw new Error('ИИ пока недоступен. Попробуйте ещё раз через несколько секунд.');return (await AI(prompt,{cache:false})).text}
+ const key=getKey();if(!key)throw new Error('Сначала сохраните API-ключ.');
+ const messages=[{role:'user',content:prompt}];
+ if(key.startsWith('sk-ant-')){const a=await post('https://api.anthropic.com/v1/messages',{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},{model:'claude-haiku-5-5',max_tokens:1500,messages});return a.content.filter(c=>c.type==='text').map(c=>c.text).join('')}
+ const other=key.startsWith('gsk_')?['https://api.groq.com/openai/v1/chat/completions','openai/gpt-oss-20b']:key.startsWith('sk-or-')?['https://openrouter.ai/api/v1/chat/completions','openrouter/free']:null;
+ if(other){const o=await post(other[0],{authorization:'Bearer '+key},{model:other[1],messages});return o.choices[0].message.content}
+ let last;
+ for(const m of ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-latest']){
+  try{const g=await post(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{'x-goog-api-key':key},{contents:[{parts:[{text:prompt}]}]});return g.candidates[0].content.parts.map(p=>p.text||'').join('')}
+  catch(e){last=e;if(![404,429,503].includes(e.status))throw e}
+ }
+ throw last;
+}
+async function run(){
+ const t=S.tasks.find(t=>t.id===pick);if(!t||busy)return;
+ busy=true;$('gen').disabled=true;$('hint').textContent='Думаю…';
+ let error='';
+ try{t.h=await ask(`Ты наставник начинающего Unity-разработчика. Задача: «${t.t}» (раздел: ${t.c}). Комментарий ученика: ${t.n||'нет'}. Подскажи на простом русском, с чего начать: первый шаг на 10 минут и ещё 3–4 коротких шага. Не решай задачу за ученика. Отвечай обычным текстом без Markdown.`);save()}
+ catch(e){error=e.code==='not_granted'?'Доступ к ИИ не разрешён.':e.code==='rate_limited'?'Лимит запросов, попробуйте позже.':e instanceof TypeError?'Нет связи с сервером. Проверьте интернет.':e.message||'Не получилось получить подсказку.'}
+ busy=false;$('gen').disabled=false;renderAI();if(error)$('hint').textContent=error;
+}
+window.claude?.use('sample').then(s=>AI=s);
+$('gen').addEventListener('click',run);
+$('aitask').addEventListener('change',e=>{pick=e.target.value;renderAI()});
+$('keyform').addEventListener('submit',e=>{e.preventDefault();const v=$('key').value.trim();if(!v)return;try{localStorage.setItem(KK,v);$('key').value='';renderAI()}catch(x){$('err').textContent='Браузер не дал сохранить ключ.'}});
+$('keydel').addEventListener('click',()=>{try{localStorage.removeItem(KK)}catch(x){}renderAI()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(!b)return;pick=b.closest('[data-id]').dataset.id;document.body.dataset.v='ai';renderAI();run()});
+let sel=iso(new Date())<START?START:iso(new Date()),filter='Все',open='',sure='';
+
+function list(el,d){
+ const all=S.tasks.filter(t=>t.d===d),show=all.filter(t=>filter==='Все'||t.c===filter);
+ $(el).innerHTML=`<div class="row"><h2 class="name">${d===iso(new Date())?'Сегодня':fmt(d)}</h2><span>${all.filter(t=>t.done).length}/${all.length}</span></div>`+(show.map(t=>`<div class="task ${t.done?'done':''}" data-id="${esc(t.id)}"><div class="row"><input type="checkbox" data-f="done" ${t.done?'checked':''} aria-label="Выполнено"><button class="name" data-open>${esc(t.t)}</button><small>${t.s==='progress'?'в процессе, ':t.s==='revision'?'повторить, ':''}${esc(t.c)}</small></div>${open===t.id?`<div class="edit"><input data-f="t" value="${esc(t.t)}" aria-label="Название"><input type="date" data-f="d" value="${esc(t.d)}" aria-label="Дата"><select data-f="s" aria-label="Статус">${[['','Не начата'],['progress','В процессе'],['done','Выполнена'],['revision','Нужно повторить']].map(([v,l])=>`<option value="${v}" ${(t.s||(t.done?'done':''))===v?'selected':''}>${l}</option>`).join('')}</select><textarea data-f="n" placeholder="Комментарий">${esc(t.n)}</textarea><button class="go" data-ai style="padding:8px">С чего начать?</button><button class="go" data-del style="padding:8px">${sure===t.id?'Точно удалить?':'Удалить'}</button></div>`:''}</div>`).join('')||'<p>Задач нет. Добавьте задачу в поле выше.</p>');
+}
+function render(){
+ list('day',sel);list('next',shift(sel,1));
+ $('chips').innerHTML=['Все','Диагностика','C#','Unity','Архитектура','Портфолио','3D','Английский','Карьера'].map(c=>`<button class="${c===filter?'on':''}" data-chip="${c}">${c}</button>`).join('');
+ const done=S.tasks.filter(t=>t.done).length;
+ const weeks=Array.from({length:7},(_,w)=>{const a=S.tasks.filter(t=>t.d>=shift(START,w*7)&&t.d<=shift(START,w===6?44:w*7+6));return a.length?Math.round(a.filter(t=>t.done).length/a.length*100):0});
+ $('stats').innerHTML=`<div class="big">${S.tasks.length?Math.round(done/S.tasks.length*100):0}%</div>Выполнено ${done} из ${S.tasks.length}<div class="bars">${weeks.map((p,i)=>`<div title="Неделя ${i+1}: ${p}%"><i style="height:${p}%"></i></div>`).join('')}</div><small>Прогресс по неделям плана</small>`;
+ $('goals').innerHTML='<h2>Цели</h2>'+S.goals.map((g,i)=>`<label class="row ${g.done?'done':''}"><input type="checkbox" data-goal="${i}" ${g.done?'checked':''}><span class="name">${esc(g.t)}</span></label>`).join('');
+ const mon=shift(sel,-((date(sel).getDay()+6)%7));
+ $('week').innerHTML=Array.from({length:7},(_,i)=>{const d=shift(mon,i);return `<button class="${d===sel?'on':''}" data-day="${d}">${fmt(d,{weekday:'short'})}<br>${date(d).getDate()}</button>`}).join('');
+ $('pick').value=sel;$('jt').textContent='Дневник, '+fmt(sel);$('journal').value=S.journal[sel]||'';
+ $('all').innerHTML=[...new Set(S.tasks.map(t=>t.d))].sort().map(d=>{const a=S.tasks.filter(t=>t.d===d),k=a.filter(t=>t.done).length;return `<button data-day="${d}" data-view="day" class="${k===a.length?'full':''}">${fmt(d,{day:'numeric',month:'short'})}<small>${k}/${a.length}</small></button>`}).join('');
+ $('hist').innerHTML=Object.keys(S.journal).filter(d=>S.journal[d].trim()).sort().reverse().map(d=>`<button data-day="${d}">${fmt(d)}: ${esc(S.journal[d].slice(0,80))}</button>`).join('');
+ renderAI();$('notes').textContent='Записей: '+Object.values(S.journal).filter(x=>x.trim()).length;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const id=b.closest('[data-id]')?.dataset.id;
+ if(b.dataset.go){const el=$(b.dataset.go);el.scrollIntoView({behavior:'smooth',block:'center'});el.focus();return}
+ if(b.id==='mode'){const r=document.documentElement;r.dataset.mode=r.dataset.mode==='light'?'':'light';return}
+ if(b.dataset.chip)filter=b.dataset.chip;
+ else if(b.dataset.day)sel=b.dataset.day;
+ else if(b.id==='prev')sel=shift(sel,-7);
+ else if(b.id==='nxt')sel=shift(sel,7);
+ else if('open'in b.dataset){open=open===id?'':id;sure=''}
+ else if('del'in b.dataset){if(sure===id){S.tasks=S.tasks.filter(t=>t.id!==id);save()}else sure=id}
+ else return;
+ render();
+});
+document.addEventListener('change',e=>{
+ const el=e.target,f=el.dataset.f;
+ if(el.id==='pick'&&el.value){sel=el.value;render()}
+ if(el.dataset.goal){S.goals[el.dataset.goal].done=el.checked;save();render()}
+ if(!f)return;
+ const t=S.tasks.find(t=>t.id===el.closest('[data-id]').dataset.id);
+ if(f==='done'){t.done=el.checked;t.s=el.checked?'done':''}else if(f==='s'){t.s=el.value;t.done=el.value==='done'}else if(f==='n')t.n=el.value;else if(el.value.trim())t[f]=el.value.trim();
+ save();if(f!=='n')setTimeout(render,150);
+});
+$('journal').addEventListener('input',e=>{S.journal[sel]=e.target.value;save()});
+$('add').addEventListener('submit',e=>{e.preventDefault();const v=$('new').value.trim();if(!v)return;S.tasks.push({id:'u'+Date.now(),t:v,d:sel,c:filter==='Все'?'Своё':filter,done:false,n:''});$('new').value='';save();render()});
+document.addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.view;if(v){document.body.dataset.v=v;render()}});
+document.body.dataset.v='day';
+render();
+</script>
+</body>
+</html>
